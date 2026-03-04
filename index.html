@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MathRun Multijoueur 🎮</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d0d1a;
+  --panel: #13132a;
+  --border: rgba(255,255,255,0.08);
+  --accent: #f5a623;
+  --green: #4ecdc4;
+  --red: #ff6b6b;
+  --purple: #a855f7;
+  --blue: #38bdf8;
+  --white: #f0f4ff;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Nunito', sans-serif;
+  background: var(--bg);
+  color: var(--white);
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---- LOBBY ---- */
+#lobbyScreen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  background: radial-gradient(ellipse at 50% 30%, #1a1040 0%, #0d0d1a 70%);
+}
+.logo {
+  font-family: 'Fredoka One', cursive;
+  font-size: 4.5rem;
+  color: var(--accent);
+  text-shadow: 0 0 40px rgba(245,166,35,0.5), 4px 4px 0 #a05c00;
+  animation: bobble 3s ease-in-out infinite;
+  margin-bottom: 0.2rem;
+}
+.logo-sub {
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 4px;
+  color: var(--green);
+  text-transform: uppercase;
+  margin-bottom: 2.5rem;
+}
+@keyframes bobble {
+  0%,100% { transform: translateY(0) rotate(-1deg); }
+  50% { transform: translateY(-10px) rotate(1deg); }
+}
+.lobby-card {
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: 24px;
+  padding: 2.5rem 3rem;
+  width: 380px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+}
+.lobby-card h2 {
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.4rem;
+  margin-bottom: 1.5rem;
+  color: var(--white);
+  text-align: center;
+}
+.input-group { margin-bottom: 1.2rem; }
+.input-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  opacity: 0.6;
+  margin-bottom: 0.5rem;
+}
+.game-input {
+  width: 100%;
+  padding: 0.9rem 1.2rem;
+  background: rgba(255,255,255,0.06);
+  border: 2px solid rgba(255,255,255,0.12);
+  border-radius: 12px;
+  color: white;
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.2rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.game-input:focus { border-color: var(--accent); }
+.server-input {
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.95rem;
+  padding: 0.75rem 1rem;
+}
+.btn-join {
+  width: 100%;
+  padding: 1rem;
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.4rem;
+  background: linear-gradient(135deg, var(--accent), #d4830a);
+  color: #1a1a2e;
+  border: none;
+  border-radius: 14px;
+  cursor: pointer;
+  box-shadow: 0 6px 0 #8a5000;
+  transition: all 0.15s;
+  margin-top: 0.5rem;
+}
+.btn-join:hover { transform: translateY(-2px); box-shadow: 0 8px 0 #8a5000; }
+.btn-join:active { transform: translateY(3px); box-shadow: 0 2px 0 #8a5000; }
+.lobby-hint {
+  text-align: center;
+  font-size: 0.8rem;
+  opacity: 0.5;
+  margin-top: 1rem;
+  line-height: 1.6;
+}
+.connect-status {
+  text-align: center;
+  font-weight: 700;
+  margin-top: 1rem;
+  font-size: 0.9rem;
+  min-height: 1.4rem;
+  color: var(--green);
+}
+.connect-status.error { color: var(--red); }
+
+/* ---- GAME UI ---- */
+#gameUI {
+  display: none;
+  flex-direction: column;
+  height: 100vh;
+}
+
+/* TOP BAR */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 1.5rem;
+  background: rgba(13,13,26,0.95);
+  border-bottom: 2px solid var(--border);
+  backdrop-filter: blur(10px);
+  z-index: 50;
+  flex-shrink: 0;
+}
+.topbar-left { display: flex; gap: 1.5rem; align-items: center; }
+.stat-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+.stat-chip .val {
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--accent);
+}
+.stat-chip .val.g { color: var(--green); }
+.stat-chip .val.p { color: var(--purple); }
+.stat-chip .lbl {
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  opacity: 0.55;
+}
+
+/* TIMER */
+.timer-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.timer-val {
+  font-family: 'Fredoka One', cursive;
+  font-size: 2rem;
+  color: var(--white);
+  line-height: 1;
+}
+.timer-val.urgent { color: var(--red); animation: pulse 0.5s ease infinite alternate; }
+@keyframes pulse { from { transform: scale(1); } to { transform: scale(1.1); } }
+.timer-lbl { font-size: 0.6rem; font-weight: 800; letter-spacing: 2px; opacity: 0.55; text-transform: uppercase; }
+
+/* LEADERBOARD PANEL */
+.leaderboard {
+  position: fixed;
+  right: 0; top: 60px; bottom: 0;
+  width: 200px;
+  background: rgba(13,13,26,0.92);
+  border-left: 2px solid var(--border);
+  padding: 1rem 0.8rem;
+  z-index: 40;
+  overflow-y: auto;
+  backdrop-filter: blur(8px);
+}
+.lb-title {
+  font-family: 'Fredoka One', cursive;
+  font-size: 1rem;
+  color: var(--accent);
+  margin-bottom: 0.8rem;
+  text-align: center;
+  letter-spacing: 1px;
+}
+.lb-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.4rem;
+  border-radius: 10px;
+  margin-bottom: 0.4rem;
+  transition: background 0.2s;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.lb-row.me { background: rgba(245,166,35,0.15); border: 1px solid rgba(245,166,35,0.3); }
+.lb-rank {
+  font-family: 'Fredoka One', cursive;
+  font-size: 1rem;
+  width: 20px;
+  text-align: center;
+  color: var(--accent);
+}
+.lb-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.lb-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; }
+.lb-score { font-family: 'Fredoka One', cursive; font-size: 0.9rem; color: var(--green); }
+
+/* GAME CANVAS WRAPPER */
+.canvas-wrap {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+  margin-right: 200px;
+}
+#gameCanvas {
+  display: block;
+  cursor: none;
+}
+
+/* STATUS BANNER */
+.status-banner {
+  position: fixed;
+  top: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--panel);
+  border: 2px solid var(--accent);
+  border-radius: 50px;
+  padding: 0.5rem 2rem;
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.1rem;
+  color: var(--accent);
+  z-index: 60;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.status-banner.show { opacity: 1; }
+
+/* MATH OVERLAY */
+#mathOverlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(5,5,15,0.88);
+  backdrop-filter: blur(12px);
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.3s ease;
+}
+#mathOverlay.show { display: flex; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.math-card {
+  background: linear-gradient(145deg, #16213e, #0f2040);
+  border: 3px solid var(--accent);
+  border-radius: 28px;
+  padding: 3rem 4rem;
+  text-align: center;
+  box-shadow: 0 0 80px rgba(245,166,35,0.25);
+  animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  max-width: 460px;
+  width: 90%;
+}
+@keyframes popIn {
+  from { transform: scale(0.5) rotate(-4deg); opacity: 0; }
+  to { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+.math-badge {
+  display: inline-block;
+  background: var(--accent);
+  color: #1a1a2e;
+  font-weight: 800;
+  font-size: 0.75rem;
+  letter-spacing: 2px;
+  padding: 0.3rem 1.2rem;
+  border-radius: 50px;
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+}
+.math-q {
+  font-family: 'Fredoka One', cursive;
+  font-size: 4.5rem;
+  color: white;
+  margin-bottom: 0.3rem;
+  text-shadow: 0 0 30px rgba(255,255,255,0.2);
+}
+.math-sub { font-size: 0.85rem; opacity: 0.5; margin-bottom: 1.5rem; }
+
+.timer-ring-wrap {
+  width: 80px; height: 80px;
+  margin: 0 auto 1.5rem;
+  position: relative;
+}
+.timer-ring-wrap svg { transform: rotate(-90deg); }
+.ring-bg { fill: none; stroke: rgba(255,255,255,0.1); stroke-width: 6; }
+.ring-fg { fill: none; stroke: var(--accent); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 220; transition: stroke-dashoffset 0.1s linear; }
+.ring-num {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.7rem;
+  color: var(--accent);
+}
+
+.math-row { display: flex; gap: 0.8rem; justify-content: center; }
+.math-input {
+  font-family: 'Fredoka One', cursive;
+  font-size: 2rem;
+  width: 130px;
+  padding: 0.6rem 0.8rem;
+  text-align: center;
+  background: rgba(255,255,255,0.07);
+  border: 2px solid rgba(255,255,255,0.15);
+  border-radius: 14px;
+  color: white;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.math-input:focus { border-color: var(--accent); }
+.btn-ok {
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.2rem;
+  padding: 0.6rem 1.4rem;
+  background: var(--green);
+  color: #1a1a2e;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #2da89f;
+  transition: all 0.15s;
+}
+.btn-ok:hover { transform: translateY(-2px); }
+.btn-ok:active { transform: translateY(2px); box-shadow: none; }
+.math-result {
+  margin-top: 1rem;
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.7rem;
+  display: none;
+  animation: popIn 0.3s ease;
+}
+.math-result.ok { color: var(--green); display: block; }
+.math-result.ko { color: var(--red); display: block; }
+
+/* GAME OVER */
+#gameOverOverlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: rgba(5,5,15,0.92);
+  backdrop-filter: blur(14px);
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+}
+#gameOverOverlay.show { display: flex; }
+.go-title {
+  font-family: 'Fredoka One', cursive;
+  font-size: 4rem;
+  color: var(--accent);
+  text-shadow: 0 0 30px rgba(245,166,35,0.4);
+  margin-bottom: 0.3rem;
+}
+.go-sub { font-size: 1rem; opacity: 0.5; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 2rem; font-weight: 800; }
+.go-board {
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: 20px;
+  padding: 1.5rem 2rem;
+  min-width: 320px;
+  margin-bottom: 2rem;
+}
+.go-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--border);
+  font-weight: 700;
+}
+.go-row:last-child { border-bottom: none; }
+.go-pos {
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.5rem;
+  width: 36px;
+  text-align: center;
+}
+.go-pos.gold { color: #fbbf24; }
+.go-pos.silver { color: #94a3b8; }
+.go-pos.bronze { color: #c97c4a; }
+.go-dot { width: 14px; height: 14px; border-radius: 50%; }
+.go-name { flex: 1; font-size: 1rem; }
+.go-pts { font-family: 'Fredoka One', cursive; font-size: 1.2rem; color: var(--green); }
+.btn-replay {
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.3rem;
+  padding: 0.9rem 2.5rem;
+  background: linear-gradient(135deg, var(--purple), #6d28d9);
+  color: white;
+  border: none;
+  border-radius: 50px;
+  cursor: pointer;
+  box-shadow: 0 6px 0 #3b0764;
+  transition: all 0.15s;
+}
+.btn-replay:hover { transform: translateY(-2px); }
+
+/* SCORE POPUP */
+.score-fx {
+  position: fixed;
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.8rem;
+  color: var(--accent);
+  pointer-events: none;
+  z-index: 500;
+  animation: scoreFly 1.4s forwards;
+  text-shadow: 0 0 10px rgba(245,166,35,0.5);
+}
+@keyframes scoreFly {
+  0% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-80px) scale(1.5); }
+}
+
+/* MOBILE */
+#mobileJoystick {
+  display: none;
+  position: fixed;
+  bottom: 20px;
+  left: 20px;
+  z-index: 100;
+}
+.joystick-base {
+  width: 110px; height: 110px;
+  background: rgba(255,255,255,0.06);
+  border: 2px solid rgba(255,255,255,0.15);
+  border-radius: 50%;
+  position: relative;
+  touch-action: none;
+}
+.joystick-knob {
+  width: 44px; height: 44px;
+  background: rgba(245,166,35,0.7);
+  border-radius: 50%;
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  transition: transform 0.05s;
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  #mobileJoystick { display: block; }
+  .leaderboard { width: 140px; }
+  .canvas-wrap { margin-right: 140px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ====== LOBBY ====== -->
+<div id="lobbyScreen">
+  <div class="logo">🏃 MathRun</div>
+  <div class="logo-sub">Multijoueur</div>
+
+  <div class="lobby-card">
+    <h2>Rejoindre une partie</h2>
+
+    <div class="input-group">
+      <label class="input-label">Ton pseudo</label>
+      <input class="game-input" id="pseudoInput" type="text" placeholder="SuperMath42" maxlength="16" autocomplete="off"/>
+    </div>
+
+    <div class="input-group">
+      <label class="input-label">Adresse du serveur</label>
+      <input class="game-input server-input" id="serverInput" type="text" value="wss://TON-SERVEUR.railway.app" autocomplete="off"/>
+    </div>
+
+    <button class="btn-join" onclick="joinGame()">🚀 Jouer !</button>
+    <div class="connect-status" id="connectStatus"></div>
+    <div class="lobby-hint">
+      2 joueurs minimum pour démarrer.<br>
+      La partie dure <strong>2 minutes</strong> — le meilleur score gagne !
+    </div>
+  </div>
+</div>
+
+<!-- ====== GAME UI ====== -->
+<div id="gameUI">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="stat-chip">
+        <span class="val" id="myScore">0</span>
+        <span class="lbl">Score</span>
+      </div>
+      <div class="stat-chip">
+        <span class="val g" id="myObstacles">0</span>
+        <span class="lbl">Obstacles</span>
+      </div>
+      <div class="stat-chip">
+        <span class="val p" id="playerCount">1</span>
+        <span class="lbl">Joueurs</span>
+      </div>
+    </div>
+
+    <div class="timer-wrap">
+      <div class="timer-val" id="timerVal">2:00</div>
+      <div class="timer-lbl">Temps restant</div>
+    </div>
+
+    <div style="width:120px;text-align:right;font-family:'Fredoka One',cursive;color:var(--accent);font-size:1.1rem;" id="myName">—</div>
+  </div>
+
+  <!-- CANVAS -->
+  <div class="canvas-wrap" id="canvasWrap">
+    <canvas id="gameCanvas"></canvas>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <div class="leaderboard">
+    <div class="lb-title">🏆 Classement</div>
+    <div id="lbList"></div>
+  </div>
+</div>
+
+<!-- BANNER -->
+<div class="status-banner" id="statusBanner"></div>
+
+<!-- MATH OVERLAY -->
+<div id="mathOverlay">
+  <div class="math-card">
+    <div class="math-badge">⭐ Défi Maths !</div>
+    <div class="math-q" id="mathQ">3 × 5 = ?</div>
+    <div class="math-sub">Réponds vite pour un maximum de points !</div>
+    <div class="timer-ring-wrap">
+      <svg width="80" height="80" viewBox="0 0 80 80">
+        <circle class="ring-bg" cx="40" cy="40" r="35"/>
+        <circle class="ring-fg" id="mathRing" cx="40" cy="40" r="35" stroke-dashoffset="0"/>
+      </svg>
+      <div class="ring-num" id="mathRingNum">5</div>
+    </div>
+    <div class="math-row">
+      <input class="math-input" id="mathAns" type="number" placeholder="?" autocomplete="off"/>
+      <button class="btn-ok" onclick="submitMath()">✓ OK</button>
+    </div>
+    <div class="math-result" id="mathRes"></div>
+  </div>
+</div>
+
+<!-- GAME OVER -->
+<div id="gameOverOverlay">
+  <div class="go-title">🏁 Résultats !</div>
+  <div class="go-sub">Fin de la partie</div>
+  <div class="go-board" id="goBoard"></div>
+  <button class="btn-replay" onclick="window.location.reload()">🔄 Rejouer</button>
+</div>
+
+<!-- MOBILE JOYSTICK -->
+<div id="mobileJoystick">
+  <div class="joystick-base" id="joystickBase">
+    <div class="joystick-knob" id="joystickKnob"></div>
+  </div>
+</div>
+
+<script>
+// ============================================
+// WEBSOCKET + ÉTAT
+// ============================================
+let ws = null;
+let myId = null;
+let myColor = '#f5a623';
+let myPseudo = '';
+let gameRunning = false;
+let timeLeft = 120;
+
+let remotePlayers = new Map(); // id -> {x,y,pseudo,color,score,direction}
+let myPlayer = { x: 0, y: 0, direction: 0, score: 0, obstaclesPassed: 0 };
+
+let mapData = null;
+let mapW = 30, mapH = 20, TILE = 40;
+
+let obstacles = new Map(); // id -> {x,y,radius}
+let particles = [];
+
+// Math challenge
+let mathExpected = null;
+let mathTimerInterval = null;
+let mathTimeLeft = 5;
+let mathActive = false;
+
+// Input
+const keys = {};
+let moveX = 0, moveY = 0; // joystick
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// ============================================
+// LOBBY
+// ============================================
+function joinGame() {
+  const pseudo = document.getElementById('pseudoInput').value.trim() || 'Joueur';
+  const server = document.getElementById('serverInput').value.trim();
+  
+  if (!server.startsWith('ws')) {
+    setStatus('❌ Adresse invalide (doit commencer par ws:// ou wss://)', true);
+    return;
+  }
+  
+  myPseudo = pseudo;
+  setStatus('Connexion en cours...', false);
+
+  try {
+    ws = new WebSocket(server);
+  } catch(e) {
+    setStatus('❌ Impossible de se connecter', true);
+    return;
+  }
+
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ type: 'join', pseudo }));
+  };
+
+  ws.onerror = () => setStatus('❌ Connexion échouée. Vérifiez l\'adresse du serveur.', true);
+  ws.onclose = () => {
+    if (gameRunning) showBanner('❌ Connexion perdue', 4000);
+  };
+
+  ws.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      handleMessage(msg);
+    } catch {}
+  };
+}
+
+function setStatus(msg, err) {
+  const el = document.getElementById('connectStatus');
+  el.textContent = msg;
+  el.className = 'connect-status' + (err ? ' error' : '');
+}
+
+// ============================================
+// MESSAGE HANDLER
+// ============================================
+function handleMessage(msg) {
+  switch(msg.type) {
+
+    case 'welcome':
+      myId = msg.id;
+      myColor = msg.color;
+      mapData = msg.map;
+      mapW = msg.mapW; mapH = msg.mapH; TILE = msg.tile;
+      
+      // Load other players
+      msg.players.forEach(p => {
+        if (p.id !== myId) remotePlayers.set(p.id, { ...p, frameT: 0 });
+      });
+      myPlayer.x = msg.players.find(p => p.id === myId)?.x || mapW/2*TILE;
+      myPlayer.y = msg.players.find(p => p.id === myId)?.y || mapH/2*TILE;
+      
+      // Load obstacles
+      (msg.obstacles || []).forEach(o => obstacles.set(o.id, o));
+      
+      switchToGame();
+      updateLeaderboard(msg.leaderboard || []);
+      
+      if (msg.gameStatus === 'playing') {
+        gameRunning = true;
+        timeLeft = msg.timeLeft;
+        updateTimer();
+      } else {
+        showBanner('⏳ En attente d\'autres joueurs...', 0);
+      }
+      break;
+
+    case 'waiting':
+      showBanner('⏳ ' + msg.message, 0);
+      break;
+
+    case 'countdown':
+      showBanner('🚀 ' + msg.message, 4000);
+      break;
+
+    case 'game_start':
+      mapData = msg.map;
+      mapW = msg.mapW; mapH = msg.mapH; TILE = msg.tile;
+      gameRunning = true;
+      timeLeft = 120;
+      obstacles.clear();
+      showBanner('🏁 Partez !', 2500);
+      resizeCanvas();
+      break;
+
+    case 'timer':
+      timeLeft = msg.timeLeft;
+      updateTimer();
+      break;
+
+    case 'player_joined':
+      remotePlayers.set(msg.player.id, { ...msg.player, frameT: 0 });
+      updatePlayerCount();
+      showBanner(`👋 ${msg.player.pseudo} rejoint la partie !`, 2500);
+      break;
+
+    case 'player_left':
+      remotePlayers.delete(msg.id);
+      updatePlayerCount();
+      break;
+
+    case 'player_move':
+      if (msg.id !== myId) {
+        const rp = remotePlayers.get(msg.id);
+        if (rp) {
+          rp.targetX = msg.x; rp.targetY = msg.y;
+          rp.direction = msg.direction;
+          rp.frameT = 0;
+        }
+      }
+      break;
+
+    case 'obstacle_spawn':
+      obstacles.set(msg.obstacle.id, { ...msg.obstacle, spawnTime: Date.now() });
+      break;
+
+    case 'obstacle_remove':
+      obstacles.delete(msg.id);
+      break;
+
+    case 'leaderboard':
+      updateLeaderboard(msg.leaderboard);
+      break;
+
+    case 'math_challenge':
+      mathExpected = msg.answer;
+      showMathChallenge(msg.question);
+      break;
+
+    case 'math_result':
+      if (msg.correct) {
+        myPlayer.score += msg.bonus;
+        document.getElementById('myScore').textContent = myPlayer.score;
+        showMathResult(true, msg.bonus);
+        spawnScoreFx(`+${msg.bonus} pts !`);
+      } else {
+        showMathResult(false, msg.answer);
+      }
+      setTimeout(hideMath, 1600);
+      break;
+
+    case 'game_over':
+      gameRunning = false;
+      showGameOver(msg.leaderboard);
+      break;
+
+    case 'lobby':
+      showBanner('🔄 ' + msg.message, 5000);
+      break;
+  }
+}
+
+// ============================================
+// GAME SWITCH
+// ============================================
+function switchToGame() {
+  document.getElementById('lobbyScreen').style.display = 'none';
+  document.getElementById('gameUI').style.display = 'flex';
+  document.getElementById('myName').textContent = myPseudo;
+  resizeCanvas();
+  startGameLoop();
+}
+
+function resizeCanvas() {
+  const wrap = document.getElementById('canvasWrap');
+  canvas.width = wrap.clientWidth;
+  canvas.height = wrap.clientHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+
+// ============================================
+// CAMERA
+// ============================================
+let cam = { x: 0, y: 0 };
+
+function updateCamera() {
+  const targetX = myPlayer.x - canvas.width / 2;
+  const targetY = myPlayer.y - canvas.height / 2;
+  cam.x += (targetX - cam.x) * 0.1;
+  cam.y += (targetY - cam.y) * 0.1;
+  cam.x = Math.max(0, Math.min(cam.x, mapW * TILE - canvas.width));
+  cam.y = Math.max(0, Math.min(cam.y, mapH * TILE - canvas.height));
+}
+
+// ============================================
+// MAP RENDERING
+// ============================================
+const TILE_COLORS = {
+  0: '#1e3a5f',   // sol
+  1: '#0a1628',   // mur
+  2: '#4ecdc4',   // spawn
+  3: '#f5a623',   // checkpoint
+};
+const TILE_BORDER = {
+  0: 'rgba(78,205,196,0.08)',
+  1: 'rgba(0,0,0,0.5)',
+  2: 'rgba(78,205,196,0.4)',
+  3: 'rgba(245,166,35,0.4)',
+};
+
+function drawMap() {
+  if (!mapData) return;
+  const startTX = Math.floor(cam.x / TILE);
+  const endTX = Math.min(mapW, startTX + Math.ceil(canvas.width / TILE) + 2);
+  const startTY = Math.floor(cam.y / TILE);
+  const endTY = Math.min(mapH, startTY + Math.ceil(canvas.height / TILE) + 2);
+
+  for (let ty = startTY; ty < endTY; ty++) {
+    for (let tx = startTX; tx < endTX; tx++) {
+      const t = mapData[ty]?.[tx] ?? 1;
+      const px = tx * TILE - cam.x;
+      const py = ty * TILE - cam.y;
+
+      ctx.fillStyle = TILE_COLORS[t] || TILE_COLORS[1];
+      ctx.fillRect(px, py, TILE, TILE);
+
+      // Border
+      ctx.strokeStyle = TILE_BORDER[t] || TILE_BORDER[1];
+      ctx.lineWidth = 1;
+      ctx.strokeRect(px + 0.5, py + 0.5, TILE - 1, TILE - 1);
+
+      // Checkpoint icon
+      if (t === 3) {
+        ctx.font = `${TILE * 0.5}px serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('⭐', px + TILE/2, py + TILE/2);
+      }
+      // Spawn icon
+      if (t === 2) {
+        ctx.font = `${TILE * 0.45}px serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🏁', px + TILE/2, py + TILE/2);
+      }
+    }
+  }
+}
+
+// ============================================
+// OBSTACLES
+// ============================================
+function drawObstacles() {
+  const now = Date.now();
+  obstacles.forEach(obs => {
+    const px = obs.x - cam.x;
+    const py = obs.y - cam.y;
+    const age = obs.spawnTime ? (now - obs.spawnTime) : 0;
+    const life = Math.min(1, age / 300);
+    const r = obs.radius * life;
+
+    ctx.save();
+    ctx.shadowColor = '#ff6b6b';
+    ctx.shadowBlur = 20;
+    ctx.fillStyle = `rgba(255,107,107,${0.7 * life})`;
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Warning ring
+    ctx.strokeStyle = `rgba(255,200,100,${0.5 * life})`;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Icon
+    ctx.shadowBlur = 0;
+    ctx.font = `${r * 1.2}px serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.globalAlpha = life;
+    ctx.fillText('💥', px, py);
+    ctx.restore();
+  });
+}
+
+// ============================================
+// PLAYERS RENDERING
+// ============================================
+function drawCharacter(px, py, color, pseudo, direction, isMe, frameT) {
+  ctx.save();
+  ctx.translate(px, py);
+  ctx.rotate(direction);
+
+  const r = isMe ? 16 : 14;
+
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath();
+  ctx.ellipse(0, r * 0.6, r * 0.8, r * 0.3, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Body glow for local player
+  if (isMe) {
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 20;
+  }
+
+  // Body
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Highlight
+  ctx.fillStyle = 'rgba(255,255,255,0.25)';
+  ctx.beginPath();
+  ctx.arc(-r * 0.25, -r * 0.25, r * 0.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Direction arrow
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  ctx.beginPath();
+  ctx.moveTo(0, -r + 4);
+  ctx.lineTo(-5, -r + 12);
+  ctx.lineTo(5, -r + 12);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+
+  // Name tag
+  ctx.save();
+  ctx.font = 'bold 11px Nunito, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  const nameW = ctx.measureText(pseudo).width + 12;
+  ctx.fillStyle = isMe ? 'rgba(245,166,35,0.85)' : 'rgba(13,13,26,0.85)';
+  ctx.beginPath();
+  ctx.roundRect(px - nameW/2, py - r - 22, nameW, 18, 5);
+  ctx.fill();
+
+  ctx.fillStyle = isMe ? '#1a1a2e' : 'white';
+  ctx.fillText(pseudo, px, py - r - 13);
+  ctx.restore();
+}
+
+// ============================================
+// MOVEMENT & PHYSICS
+// ============================================
+const SPEED = 3;
+
+function getTile(wx, wy) {
+  const tx = Math.floor(wx / TILE);
+  const ty = Math.floor(wy / TILE);
+  if (ty < 0 || ty >= mapH || tx < 0 || tx >= mapW) return 1;
+  return mapData?.[ty]?.[tx] ?? 1;
+}
+
+function isWalkable(wx, wy) {
+  const margin = 8;
+  return (
+    getTile(wx - margin, wy - margin) !== 1 &&
+    getTile(wx + margin, wy - margin) !== 1 &&
+    getTile(wx - margin, wy + margin) !== 1 &&
+    getTile(wx + margin, wy + margin) !== 1
+  );
+}
+
+let lastSentX = 0, lastSentY = 0, lastSentDir = 0;
+let sendTimer = 0;
+
+function updatePlayer(dt) {
+  if (!gameRunning || mathActive) return;
+
+  let dx = 0, dy = 0;
+  if (keys['ArrowLeft'] || keys['a'] || keys['A']) dx -= 1;
+  if (keys['ArrowRight'] || keys['d'] || keys['D']) dx += 1;
+  if (keys['ArrowUp'] || keys['w'] || keys['W']) dy -= 1;
+  if (keys['ArrowDown'] || keys['s'] || keys['S']) dy += 1;
+
+  // Joystick override
+  if (Math.abs(moveX) > 0.1 || Math.abs(moveY) > 0.1) {
+    dx = moveX; dy = moveY;
+  }
+
+  const len = Math.sqrt(dx*dx + dy*dy);
+  if (len > 0) { dx /= len; dy /= len; }
+
+  const nx = myPlayer.x + dx * SPEED;
+  const ny = myPlayer.y + dy * SPEED;
+
+  if (isWalkable(nx, myPlayer.y)) myPlayer.x = nx;
+  if (isWalkable(myPlayer.x, ny)) myPlayer.y = ny;
+
+  if (len > 0) {
+    myPlayer.direction = Math.atan2(dy, dx) + Math.PI / 2;
+  }
+
+  // Check obstacle collision
+  obstacles.forEach(obs => {
+    const d = Math.hypot(myPlayer.x - obs.x, myPlayer.y - obs.y);
+    if (d < obs.radius + 12) {
+      // Bump back
+      const angle = Math.atan2(myPlayer.y - obs.y, myPlayer.x - obs.x);
+      myPlayer.x = obs.x + Math.cos(angle) * (obs.radius + 14);
+      myPlayer.y = obs.y + Math.sin(angle) * (obs.radius + 14);
+    }
+  });
+
+  // Check checkpoint
+  const tx = Math.floor(myPlayer.x / TILE);
+  const ty = Math.floor(myPlayer.y / TILE);
+  const tile = mapData?.[ty]?.[tx];
+  if (tile === 3 && !myPlayer.lastCheckTile) {
+    myPlayer.lastCheckTile = `${tx},${ty}`;
+    myPlayer.obstaclesPassed++;
+    document.getElementById('myObstacles').textContent = myPlayer.obstaclesPassed;
+    ws.send(JSON.stringify({ type: 'obstacle_passed' }));
+    spawnParticle(myPlayer.x, myPlayer.y, '#f5a623');
+    spawnScoreFx('+10 ✓');
+  } else if (tile !== 3) {
+    myPlayer.lastCheckTile = null;
+  }
+
+  // Send position to server
+  sendTimer++;
+  if (sendTimer >= 2) {
+    sendTimer = 0;
+    const moved = Math.hypot(myPlayer.x - lastSentX, myPlayer.y - lastSentY) > 1 || Math.abs(myPlayer.direction - lastSentDir) > 0.05;
+    if (moved) {
+      ws.send(JSON.stringify({ type: 'move', x: myPlayer.x, y: myPlayer.y, direction: myPlayer.direction }));
+      lastSentX = myPlayer.x; lastSentY = myPlayer.y; lastSentDir = myPlayer.direction;
+    }
+  }
+}
+
+// ============================================
+// PARTICLES
+// ============================================
+function spawnParticle(x, y, color) {
+  for (let i = 0; i < 8; i++) {
+    particles.push({
+      x, y,
+      vx: (Math.random()-0.5)*5,
+      vy: (Math.random()-0.5)*5,
+      r: 3 + Math.random()*3,
+      color,
+      life: 30,
+      maxLife: 30
+    });
+  }
+}
+
+function updateDrawParticles() {
+  particles = particles.filter(p => p.life > 0);
+  particles.forEach(p => {
+    ctx.save();
+    ctx.globalAlpha = p.life / p.maxLife;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x - cam.x, p.y - cam.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    p.x += p.vx; p.y += p.vy;
+    p.vy += 0.1;
+    p.life--;
+  });
+}
+
+// ============================================
+// GAME LOOP
+// ============================================
+function startGameLoop() {
+  function loop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Black background
+    ctx.fillStyle = '#080818';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    updatePlayer();
+    updateCamera();
+
+    // Interpolate remote players
+    remotePlayers.forEach(rp => {
+      if (rp.targetX !== undefined) {
+        rp.x += (rp.targetX - rp.x) * 0.25;
+        rp.y += (rp.targetY - rp.y) * 0.25;
+      }
+      rp.frameT = (rp.frameT || 0) + 1;
+    });
+
+    drawMap();
+    updateDrawParticles();
+    drawObstacles();
+
+    // Draw remote players
+    remotePlayers.forEach(rp => {
+      drawCharacter(rp.x - cam.x, rp.y - cam.y, rp.color, rp.pseudo, rp.direction || 0, false, rp.frameT);
+    });
+
+    // Draw local player
+    drawCharacter(myPlayer.x - cam.x, myPlayer.y - cam.y, myColor, myPseudo, myPlayer.direction || 0, true, 0);
+
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+}
+
+// ============================================
+// MATH CHALLENGE
+// ============================================
+function showMathChallenge(question) {
+  mathActive = true;
+  mathTimeLeft = 5;
+  document.getElementById('mathQ').textContent = `${question} = ?`;
+  document.getElementById('mathAns').value = '';
+  document.getElementById('mathRes').className = 'math-result';
+  document.getElementById('mathOverlay').classList.add('show');
+  setTimeout(() => document.getElementById('mathAns').focus(), 350);
+
+  updateMathRing(5);
+  mathTimerInterval = setInterval(() => {
+    mathTimeLeft -= 0.1;
+    updateMathRing(mathTimeLeft);
+    if (mathTimeLeft <= 0) {
+      clearInterval(mathTimerInterval);
+      ws.send(JSON.stringify({ type: 'math_answer', answer: -999, expected: mathExpected, timeLeft: 0 }));
+    }
+  }, 100);
+}
+
+function updateMathRing(t) {
+  const ring = document.getElementById('mathRing');
+  const num = document.getElementById('mathRingNum');
+  const p = Math.max(0, t / 5);
+  ring.style.strokeDashoffset = 220 * (1 - p);
+  num.textContent = Math.ceil(Math.max(0, t));
+  const color = t < 2 ? '#ff6b6b' : '#f5a623';
+  ring.style.stroke = color;
+  num.style.color = color;
+}
+
+function submitMath() {
+  clearInterval(mathTimerInterval);
+  const val = parseInt(document.getElementById('mathAns').value);
+  if (isNaN(val)) return;
+  ws.send(JSON.stringify({ type: 'math_answer', answer: val, expected: mathExpected, timeLeft: mathTimeLeft * 1000 }));
+}
+
+function showMathResult(correct, data) {
+  const el = document.getElementById('mathRes');
+  el.textContent = correct ? `✅ Bravo ! +${data} pts !` : `❌ Réponse : ${data}`;
+  el.className = 'math-result ' + (correct ? 'ok' : 'ko');
+}
+
+function hideMath() {
+  document.getElementById('mathOverlay').classList.remove('show');
+  mathActive = false;
+}
+
+document.getElementById('mathAns').addEventListener('keydown', e => {
+  if (e.key === 'Enter') submitMath();
+});
+
+// ============================================
+// HUD HELPERS
+// ============================================
+function updateTimer() {
+  const m = Math.floor(timeLeft / 60);
+  const s = String(timeLeft % 60).padStart(2, '0');
+  const el = document.getElementById('timerVal');
+  el.textContent = `${m}:${s}`;
+  el.className = 'timer-val' + (timeLeft <= 15 ? ' urgent' : '');
+}
+
+function updateLeaderboard(lb) {
+  const list = document.getElementById('lbList');
+  list.innerHTML = '';
+  lb.forEach((p, i) => {
+    const row = document.createElement('div');
+    row.className = 'lb-row' + (p.id === myId ? ' me' : '');
+    const medals = ['🥇','🥈','🥉'];
+    row.innerHTML = `
+      <div class="lb-rank">${medals[i] || (i+1)}</div>
+      <div class="lb-dot" style="background:${p.color}"></div>
+      <div class="lb-name">${p.pseudo}</div>
+      <div class="lb-score">${p.score}</div>
+    `;
+    list.appendChild(row);
+  });
+
+  // Update my score
+  const me = lb.find(p => p.id === myId);
+  if (me) {
+    myPlayer.score = me.score;
+    document.getElementById('myScore').textContent = me.score;
+  }
+  updatePlayerCount();
+}
+
+function updatePlayerCount() {
+  document.getElementById('playerCount').textContent = remotePlayers.size + 1;
+}
+
+function showBanner(text, duration) {
+  const b = document.getElementById('statusBanner');
+  b.textContent = text;
+  b.classList.add('show');
+  if (duration > 0) setTimeout(() => b.classList.remove('show'), duration);
+}
+
+function showGameOver(lb) {
+  const board = document.getElementById('goBoard');
+  board.innerHTML = '';
+  const posClass = ['gold','silver','bronze'];
+  lb.forEach((p, i) => {
+    const row = document.createElement('div');
+    row.className = 'go-row';
+    const medals = ['🥇','🥈','🥉'];
+    row.innerHTML = `
+      <div class="go-pos ${posClass[i] || ''}">${medals[i] || (i+1)}</div>
+      <div class="go-dot" style="background:${p.color}"></div>
+      <div class="go-name${p.id === myId ? '" style="color:var(--accent)' : ''}">${p.pseudo}${p.id === myId ? ' (toi)' : ''}</div>
+      <div class="go-pts">${p.score} pts</div>
+    `;
+    board.appendChild(row);
+  });
+  document.getElementById('gameOverOverlay').classList.add('show');
+}
+
+function spawnScoreFx(text) {
+  const el = document.createElement('div');
+  el.className = 'score-fx';
+  el.textContent = text;
+  el.style.left = (myPlayer.x - cam.x - 30) + 'px';
+  el.style.top = (myPlayer.y - cam.y - 40) + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1400);
+}
+
+// ============================================
+// KEYBOARD
+// ============================================
+window.addEventListener('keydown', e => { keys[e.key] = true; });
+window.addEventListener('keyup', e => { keys[e.key] = false; });
+window.addEventListener('keydown', e => {
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+});
+
+// ============================================
+// MOBILE JOYSTICK
+// ============================================
+const joystickBase = document.getElementById('joystickBase');
+const joystickKnob = document.getElementById('joystickKnob');
+let joystickActive = false;
+let joystickOrigin = { x: 0, y: 0 };
+const MAX_DIST = 40;
+
+joystickBase.addEventListener('touchstart', e => {
+  e.preventDefault();
+  joystickActive = true;
+  const t = e.touches[0];
+  const rect = joystickBase.getBoundingClientRect();
+  joystickOrigin = { x: rect.left + rect.width/2, y: rect.top + rect.height/2 };
+}, { passive: false });
+
+joystickBase.addEventListener('touchmove', e => {
+  e.preventDefault();
+  if (!joystickActive) return;
+  const t = e.touches[0];
+  let dx = t.clientX - joystickOrigin.x;
+  let dy = t.clientY - joystickOrigin.y;
+  const dist = Math.min(MAX_DIST, Math.sqrt(dx*dx+dy*dy));
+  const angle = Math.atan2(dy, dx);
+  const kx = Math.cos(angle) * dist;
+  const ky = Math.sin(angle) * dist;
+  joystickKnob.style.transform = `translate(calc(-50% + ${kx}px), calc(-50% + ${ky}px))`;
+  moveX = kx / MAX_DIST;
+  moveY = ky / MAX_DIST;
+}, { passive: false });
+
+['touchend','touchcancel'].forEach(ev => joystickBase.addEventListener(ev, () => {
+  joystickActive = false;
+  joystickKnob.style.transform = 'translate(-50%,-50%)';
+  moveX = 0; moveY = 0;
+}));
+
+// Auto-focus pseudo on load
+window.addEventListener('load', () => {
+  document.getElementById('pseudoInput').focus();
+});
+</script>
+</body>
+</html>
