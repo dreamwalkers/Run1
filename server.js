@@ -5,13 +5,64 @@
 
 const WebSocket = require('ws');
 const http = require('http');
+const fs = require('fs');
+const path = require('path');
 
 const PORT = process.env.PORT || 3000;
 
-// Serveur HTTP de base (requis pour Railway/Render)
+// Serveur HTTP statique simple (sert `index.html` + assets)
+const PUBLIC_ROOT = __dirname;
 const server = http.createServer((req, res) => {
-  res.writeHead(200, { 'Content-Type': 'text/plain' });
-  res.end('MathRun Multiplayer Server 🎮');
+  try {
+    // Normalize and prevent directory traversal
+    const safePath = path.normalize(decodeURIComponent(req.url.split('?')[0] || '/'));
+    let filePath = path.join(PUBLIC_ROOT, safePath);
+
+    // If request is directory or root, serve index.html
+    if (safePath === '/' || safePath === '' || fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
+      filePath = path.join(PUBLIC_ROOT, 'index.html');
+    }
+
+    // Ensure file is inside PUBLIC_ROOT
+    if (!filePath.startsWith(PUBLIC_ROOT)) {
+      res.writeHead(403);
+      res.end('Forbidden');
+      return;
+    }
+
+    if (!fs.existsSync(filePath)) {
+      // Fallback to index.html for SPA routes
+      filePath = path.join(PUBLIC_ROOT, 'index.html');
+      if (!fs.existsSync(filePath)) {
+        res.writeHead(404);
+        res.end('Not found');
+        return;
+      }
+    }
+
+    const ext = path.extname(filePath).toLowerCase();
+    const mime = {
+      '.html': 'text/html; charset=utf-8',
+      '.js': 'application/javascript; charset=utf-8',
+      '.css': 'text/css; charset=utf-8',
+      '.png': 'image/png',
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.svg': 'image/svg+xml',
+      '.json': 'application/json; charset=utf-8',
+      '.ico': 'image/x-icon',
+      '.woff2': 'font/woff2',
+      '.woff': 'font/woff',
+      '.ttf': 'font/ttf'
+    }[ext] || 'application/octet-stream';
+
+    const stream = fs.createReadStream(filePath);
+    res.writeHead(200, { 'Content-Type': mime });
+    stream.pipe(res);
+  } catch (err) {
+    res.writeHead(500);
+    res.end('Server error');
+  }
 });
 
 const wss = new WebSocket.Server({ server });

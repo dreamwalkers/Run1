@@ -1326,6 +1326,13 @@ joystickBase.addEventListener('touchmove', e => {
 // Auto-focus pseudo on load
 window.addEventListener('load', () => {
   document.getElementById('pseudoInput').focus();
+  // Default server to the same origin (useful when serving the client from the same host)
+  try {
+    const serverInput = document.getElementById('serverInput');
+    if (serverInput && (!serverInput.value || serverInput.value.trim() === '')) {
+      serverInput.value = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
+    }
+  } catch (e) {}
 });
 </script>
 </body>

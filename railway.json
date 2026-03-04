@@ -1,0 +1,13 @@
+{
+  "name": "mathrun-multiplayer",
+  "description": "MathRun - multiplayer game (static client + WebSocket server)",
+  "services": [
+    {
+      "name": "web",
+      "platform": "docker",
+      "dockerfilePath": "./Dockerfile",
+      "startCommand": "node server.js",
+      "port": 3000
+    }
+  ]
+}
